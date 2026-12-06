@@ -1,0 +1,1 @@
+export const extractPdfData = async(pdfBuffer: Buffer) => {}

@@ -1,0 +1,39 @@
+// use prisma-8
+
+model User {
+  id            String         @id @default(now())
+  fullName      String?
+  email         String         @unique
+  password      String
+  targetRoles   TargetRole[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model TargetRole {
+  id     String @id @default(now())
+  role   Roles
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("target_roles")
+}
+
+enum Roles {
+  BACKEND_DEVELOPER
+  FRONTEND_DEVELOPER
+  FULLSTACK_DEVELOPER
+}
+
+model RefreshToken {
+  id        String   @id @default(now())
+  token     String   @unique
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("refresh_tokens")
+}
