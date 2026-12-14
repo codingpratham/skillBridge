@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
     getUser,
+    getAvailableTargetRoles,
     googleOAuthCallback,
     login,
     logout,
@@ -17,6 +18,7 @@ authRouter.post('/register', register);
 authRouter.post('/login', login);
 authRouter.post('/logout', logout);
 authRouter.post('/refresh', refresh);
+authRouter.get('/target-roles', getAvailableTargetRoles);
 authRouter.get('/me', authMiddleware, getUser);
 authRouter.get('/user', authMiddleware, getUser);
 authRouter.post('/target-role', authMiddleware, setTargetRole);

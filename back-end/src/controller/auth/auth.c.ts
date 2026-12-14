@@ -5,6 +5,7 @@ import jsonwebtoken from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { clearAuthCookies, getCookieValue, getRefreshTokenCookie, setAuthCookies } from '../../utils/auth.u.js';
+import { getAdminRegistrationEmails } from '../../utils/admin-registration.u.js';
 import { isGoogleOAuthConfigured } from '../../config/passport.js';
 import passport from 'passport';
 
@@ -27,7 +28,22 @@ export const register = async (req: Request, res: Response) => {
             });
         }
 
-        const { fullName ,email, password } = schema.data;
+        const { fullName, email, password, accountType, institutionName, institutionCode } = schema.data;
+
+        let institutionId: string | undefined;
+        let shouldCreateInstitution = false;
+        if (accountType === 'ADMIN') {
+            const allowedAdminEmails = getAdminRegistrationEmails();
+            if (!allowedAdminEmails.size) {
+                return res.status(503).json({ error: 'Administrator registration is not enabled' });
+            }
+            if (!allowedAdminEmails.has(email)) {
+                return res.status(403).json({ error: 'This email is not approved for administrator registration' });
+            }
+            const institution = await db.orm.public.Institution.where({ code: institutionCode! }).first();
+            institutionId = institution?.id ?? crypto.randomUUID();
+            shouldCreateInstitution = !institution;
+        }
 
         // Check existing user
         const existingUser = await db.orm.public.User
@@ -44,11 +60,37 @@ export const register = async (req: Request, res: Response) => {
         const hashedPassword = await bcrypt.hash(password, 12);
 
         // Create new user
-        const newUser = await db.orm.public.User.create({
-            fullName,
-            email,
-            password: hashedPassword
-        });
+        const userId = crypto.randomUUID();
+        const newUser = accountType === 'ADMIN'
+            ? await db.transaction(async (tx) => {
+                if (shouldCreateInstitution) {
+                    await tx.orm.public.Institution.create({
+                        id: institutionId!,
+                        code: institutionCode!,
+                        name: institutionName!,
+                    });
+                }
+                const createdUser = await tx.orm.public.User.create({
+                    id: userId,
+                    fullName,
+                    email,
+                    password: hashedPassword
+                });
+                await tx.orm.public.InstitutionMembership.create({
+                    id: crypto.randomUUID(),
+                    userId,
+                    institutionId: institutionId!,
+                    role: 'ADMIN',
+                    department: null
+                });
+                return createdUser;
+            })
+            : await db.orm.public.User.create({
+                id: userId,
+                fullName,
+                email,
+                password: hashedPassword
+            });
 
         // Check JWT secrets
         const accessSecret = process.env.ACCESS_TOKEN_SECRET;
@@ -76,9 +118,11 @@ export const register = async (req: Request, res: Response) => {
 
         // Store refresh token in database
         await db.orm.public.RefreshToken.create({
+            id: crypto.randomUUID(),
             userId: newUser.id,
             token: hashedRefreshToken,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            updatedAt: new Date()
         });
 
         // Generate access token
@@ -100,6 +144,7 @@ export const register = async (req: Request, res: Response) => {
         return res.status(201).json({
             message: 'User registered successfully',
             user: safeUser,
+            accountType,
             token: accessToken,
             tokens: {
                 accessToken,
@@ -166,9 +211,11 @@ export const login = async (req: Request, res: Response) => {
             .digest('hex');
 
         await db.orm.public.RefreshToken.create({
+            id: crypto.randomUUID(),
             userId: user.id,
             token: hashedRefreshToken,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            updatedAt: new Date()
         });
 
         setAuthCookies(res, accessToken, refreshToken);
@@ -191,6 +238,7 @@ export const login = async (req: Request, res: Response) => {
 };
 
 export const logout = async (req: Request, res: Response) => {
+    clearAuthCookies(res);
     try {
         const refreshToken = getRefreshTokenCookie(req);
 
@@ -202,8 +250,6 @@ export const logout = async (req: Request, res: Response) => {
 
             await db.orm.public.RefreshToken.where({ token: hashedRefreshToken }).delete();
         }
-
-        clearAuthCookies(res);
 
         return res.status(200).json({
             message: 'Logout successful'
@@ -313,11 +359,13 @@ export const refresh = async (req: Request, res: Response) => {
 
         // 10. Save new refresh token
         await db.orm.public.RefreshToken.create({
+            id: crypto.randomUUID(),
             userId: decoded.id,
             token: newHashedRefreshToken,
             expiresAt: new Date(
                 Date.now() + 7 * 24 * 60 * 60 * 1000
-            )
+            ),
+            updatedAt: new Date()
         });
 
         // 11. Update refresh cookie
@@ -365,9 +413,19 @@ export const getUser = async (req: Request, res: Response) => {
         }
 
         const { password: _, ...safeUser } = user;
+        const memberships = await db.orm.public.InstitutionMembership.where({ userId }).all();
+        const institutions = await db.orm.public.Institution.all();
+        const institutionById = new Map(institutions.map((institution) => [institution.id, institution]));
 
         return res.status(200).json({
-            user: safeUser
+            user: {
+                ...safeUser,
+                memberships: memberships.map((membership) => ({
+                    role: membership.role,
+                    institutionId: membership.institutionId,
+                    institutionName: institutionById.get(membership.institutionId)?.name ?? null
+                }))
+            }
         });
     }
     catch (err: any) {
@@ -377,6 +435,13 @@ export const getUser = async (req: Request, res: Response) => {
         });
     }
 }
+
+export const getAvailableTargetRoles = async (_req: Request, res: Response) => {
+    const benchmarks = await db.orm.public.RoleSkill.all();
+    const roles = [...new Set(benchmarks.map(({ role }) => role.trim()).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    return res.status(200).json({ roles });
+};
 
 export const oauthLogin = (req: Request, res: Response, next: NextFunction): void => {
     if (!isGoogleOAuthConfigured()) {
@@ -417,9 +482,11 @@ const finishGoogleLogin = async (user: Express.User, res: Response) => {
         const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
         await db.orm.public.RefreshToken.create({
+            id: crypto.randomUUID(),
             userId: user.id,
             token: hashedRefreshToken,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            updatedAt: new Date()
         });
 
         setAuthCookies(res, accessToken, refreshToken);
@@ -491,14 +558,38 @@ export const setTargetRole = async (req: Request, res: Response) => {
 
         if (!parsed.success) {
             return res.status(400).json({
-                error: 'Invalid role. Must be BACKEND_DEVELOPER, FRONTEND_DEVELOPER, or FULLSTACK_DEVELOPER'
+                error: 'Invalid target role'
             });
         }
 
-        const targetRole = await db.orm.public.TargetRole.create({
-            userId,
-            role: parsed.data.role
-        });
+        const role = parsed.data.role.replace(/\s+/g, ' ').trim();
+        const roleKey = (value: string) => value.toLowerCase().replace(/[_\s-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const benchmarks = await db.orm.public.RoleSkill.all();
+        const canonicalRole = benchmarks.find(
+            (benchmark) => roleKey(benchmark.role) === roleKey(role)
+        )?.role;
+        if (!canonicalRole) {
+            return res.status(400).json({
+                error: 'Choose a role with an available industry benchmark'
+            });
+        }
+
+        const existingTargets = await db.orm.public.TargetRole.where({ userId }).all();
+        let targetRole;
+        if (existingTargets.length) {
+            for (const existingTarget of existingTargets) {
+                await db.orm.public.TargetRole.where({ id: existingTarget.id }).update({
+                    role: canonicalRole
+                });
+            }
+            targetRole = { ...existingTargets[0], role: canonicalRole };
+        } else {
+            targetRole = await db.orm.public.TargetRole.create({
+                id: crypto.randomUUID(),
+                userId,
+                role: canonicalRole
+            });
+        }
 
         return res.status(200).json({
             targetRole

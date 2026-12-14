@@ -1,2 +1,7 @@
-import { redirect } from "next/navigation";
-export default function Home() { redirect("/login"); }
+export default function Home() {
+  return (
+    <main>
+      <a href="/login">Continue to login</a>
+    </main>
+  );
+}

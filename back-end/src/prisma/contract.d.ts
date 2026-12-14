@@ -18,8 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7e40bc90f16f7fe1c2b9b8ed60dbc3b874a10922a48edbe4fcd1ec7e28247cd7'>;
-export type ExecutionHash = ExecutionHashBase<string>;
+  StorageHashBase<'f70ea2668d5f85dfbc9cda33598de85fb1fb5bf80449196f92e2b3359f3d4ed4'>;
+export type ExecutionHash =
+  ExecutionHashBase<'fbcbd8ed98a59095d05fcaeab9433836ccbc4bbc9ab9406f562a60ba5a1bee26'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -272,10 +273,10 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
-      readonly TargetRole: {
+      readonly InstitutionMembership: {
         readonly role: {
-          readonly output: 'BACKEND_DEVELOPER' | 'FRONTEND_DEVELOPER' | 'FULLSTACK_DEVELOPER';
-          readonly input: 'BACKEND_DEVELOPER' | 'FRONTEND_DEVELOPER' | 'FULLSTACK_DEVELOPER';
+          readonly output: 'STUDENT' | 'ADMIN';
+          readonly input: 'STUDENT' | 'ADMIN';
         };
       };
     };
@@ -299,11 +300,8 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
-    readonly target_roles: {
-      readonly role: {
-        readonly output: 'BACKEND_DEVELOPER' | 'FRONTEND_DEVELOPER' | 'FULLSTACK_DEVELOPER';
-        readonly input: 'BACKEND_DEVELOPER' | 'FRONTEND_DEVELOPER' | 'FULLSTACK_DEVELOPER';
-      };
+    readonly institution_memberships: {
+      readonly role: { readonly output: 'STUDENT' | 'ADMIN'; readonly input: 'STUDENT' | 'ADMIN' };
     };
   };
 };
@@ -323,6 +321,82 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Assessment = {
+    id: FieldOutputTypes['public']['Assessment']['id'];
+    skillId: FieldOutputTypes['public']['Assessment']['skillId'];
+    title: FieldOutputTypes['public']['Assessment']['title'];
+    attempts: public_AssessmentAttempt[];
+    questions: public_AssessmentQuestion[];
+    readonly [RelationKeys]?: 'attempts' | 'questions';
+  };
+  export type public_AssessmentAttempt = {
+    assessmentId: FieldOutputTypes['public']['AssessmentAttempt']['assessmentId'];
+    correctAnswers: FieldOutputTypes['public']['AssessmentAttempt']['correctAnswers'];
+    createdAt: FieldOutputTypes['public']['AssessmentAttempt']['createdAt'];
+    id: FieldOutputTypes['public']['AssessmentAttempt']['id'];
+    score: FieldOutputTypes['public']['AssessmentAttempt']['score'];
+    totalQuestions: FieldOutputTypes['public']['AssessmentAttempt']['totalQuestions'];
+    userId: FieldOutputTypes['public']['AssessmentAttempt']['userId'];
+    assessment: public_Assessment;
+    user: public_User;
+    readonly [RelationKeys]?: 'assessment' | 'user';
+  };
+  export type public_AssessmentQuestion = {
+    answerIndex: FieldOutputTypes['public']['AssessmentQuestion']['answerIndex'];
+    assessmentId: FieldOutputTypes['public']['AssessmentQuestion']['assessmentId'];
+    id: FieldOutputTypes['public']['AssessmentQuestion']['id'];
+    options: FieldOutputTypes['public']['AssessmentQuestion']['options'];
+    prompt: FieldOutputTypes['public']['AssessmentQuestion']['prompt'];
+    skillId: FieldOutputTypes['public']['AssessmentQuestion']['skillId'];
+    assessment: public_Assessment;
+    skill: public_Skill;
+    readonly [RelationKeys]?: 'assessment' | 'skill';
+  };
+  export type public_Institution = {
+    code: FieldOutputTypes['public']['Institution']['code'];
+    id: FieldOutputTypes['public']['Institution']['id'];
+    name: FieldOutputTypes['public']['Institution']['name'];
+    memberships: public_InstitutionMembership[];
+    readonly [RelationKeys]?: 'memberships';
+  };
+  export type public_InstitutionMembership = {
+    department: FieldOutputTypes['public']['InstitutionMembership']['department'];
+    id: FieldOutputTypes['public']['InstitutionMembership']['id'];
+    institutionId: FieldOutputTypes['public']['InstitutionMembership']['institutionId'];
+    role: FieldOutputTypes['public']['InstitutionMembership']['role'];
+    userId: FieldOutputTypes['public']['InstitutionMembership']['userId'];
+    institution: public_Institution;
+    user: public_User;
+    readonly [RelationKeys]?: 'institution' | 'user';
+  };
+  export type public_JobDescription = {
+    contentHash: FieldOutputTypes['public']['JobDescription']['contentHash'];
+    createdAt: FieldOutputTypes['public']['JobDescription']['createdAt'];
+    id: FieldOutputTypes['public']['JobDescription']['id'];
+    role: FieldOutputTypes['public']['JobDescription']['role'];
+    sourceUrl: FieldOutputTypes['public']['JobDescription']['sourceUrl'];
+    submittedBy: FieldOutputTypes['public']['JobDescription']['submittedBy'];
+    title: FieldOutputTypes['public']['JobDescription']['title'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_LearningRoadmap = {
+    createdAt: FieldOutputTypes['public']['LearningRoadmap']['createdAt'];
+    id: FieldOutputTypes['public']['LearningRoadmap']['id'];
+    role: FieldOutputTypes['public']['LearningRoadmap']['role'];
+    userId: FieldOutputTypes['public']['LearningRoadmap']['userId'];
+    steps: public_RoadmapStep[];
+    user: public_User;
+    readonly [RelationKeys]?: 'steps' | 'user';
+  };
+  export type public_ReadinessSnapshot = {
+    createdAt: FieldOutputTypes['public']['ReadinessSnapshot']['createdAt'];
+    id: FieldOutputTypes['public']['ReadinessSnapshot']['id'];
+    role: FieldOutputTypes['public']['ReadinessSnapshot']['role'];
+    score: FieldOutputTypes['public']['ReadinessSnapshot']['score'];
+    userId: FieldOutputTypes['public']['ReadinessSnapshot']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_RefreshToken = {
     createdAt: FieldOutputTypes['public']['RefreshToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['RefreshToken']['expiresAt'];
@@ -333,7 +407,73 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_ResumeAnalysis = {
+    createdAt: FieldOutputTypes['public']['ResumeAnalysis']['createdAt'];
+    error: FieldOutputTypes['public']['ResumeAnalysis']['error'];
+    filename: FieldOutputTypes['public']['ResumeAnalysis']['filename'];
+    id: FieldOutputTypes['public']['ResumeAnalysis']['id'];
+    status: FieldOutputTypes['public']['ResumeAnalysis']['status'];
+    userId: FieldOutputTypes['public']['ResumeAnalysis']['userId'];
+    skills: public_ResumeSkill[];
+    user: public_User;
+    readonly [RelationKeys]?: 'skills' | 'user';
+  };
+  export type public_ResumeSkill = {
+    analysisId: FieldOutputTypes['public']['ResumeSkill']['analysisId'];
+    claimedLevel: FieldOutputTypes['public']['ResumeSkill']['claimedLevel'];
+    id: FieldOutputTypes['public']['ResumeSkill']['id'];
+    skillId: FieldOutputTypes['public']['ResumeSkill']['skillId'];
+    analysis: public_ResumeAnalysis;
+    skill: public_Skill;
+    readonly [RelationKeys]?: 'analysis' | 'skill';
+  };
+  export type public_RoadmapStep = {
+    completed: FieldOutputTypes['public']['RoadmapStep']['completed'];
+    description: FieldOutputTypes['public']['RoadmapStep']['description'];
+    id: FieldOutputTypes['public']['RoadmapStep']['id'];
+    roadmapId: FieldOutputTypes['public']['RoadmapStep']['roadmapId'];
+    tasks: FieldOutputTypes['public']['RoadmapStep']['tasks'];
+    title: FieldOutputTypes['public']['RoadmapStep']['title'];
+    week: FieldOutputTypes['public']['RoadmapStep']['week'];
+    roadmap: public_LearningRoadmap;
+    readonly [RelationKeys]?: 'roadmap';
+  };
+  export type public_RoleSkill = {
+    demandFrequency: FieldOutputTypes['public']['RoleSkill']['demandFrequency'];
+    id: FieldOutputTypes['public']['RoleSkill']['id'];
+    learningDifficulty: FieldOutputTypes['public']['RoleSkill']['learningDifficulty'];
+    role: FieldOutputTypes['public']['RoleSkill']['role'];
+    skillId: FieldOutputTypes['public']['RoleSkill']['skillId'];
+    sourceCount: FieldOutputTypes['public']['RoleSkill']['sourceCount'];
+    targetLevel: FieldOutputTypes['public']['RoleSkill']['targetLevel'];
+    weight: FieldOutputTypes['public']['RoleSkill']['weight'];
+    skill: public_Skill;
+    readonly [RelationKeys]?: 'skill';
+  };
+  export type public_Skill = {
+    aliases: FieldOutputTypes['public']['Skill']['aliases'];
+    id: FieldOutputTypes['public']['Skill']['id'];
+    name: FieldOutputTypes['public']['Skill']['name'];
+    slug: FieldOutputTypes['public']['Skill']['slug'];
+    analyses: public_ResumeSkill[];
+    questions: public_AssessmentQuestion[];
+    roleSkills: public_RoleSkill[];
+    studentSkills: public_StudentSkill[];
+    readonly [RelationKeys]?: 'analyses' | 'questions' | 'roleSkills' | 'studentSkills';
+  };
+  export type public_StudentSkill = {
+    claimedLevel: FieldOutputTypes['public']['StudentSkill']['claimedLevel'];
+    id: FieldOutputTypes['public']['StudentSkill']['id'];
+    skillId: FieldOutputTypes['public']['StudentSkill']['skillId'];
+    updatedAt: FieldOutputTypes['public']['StudentSkill']['updatedAt'];
+    userId: FieldOutputTypes['public']['StudentSkill']['userId'];
+    verifiedLevel: FieldOutputTypes['public']['StudentSkill']['verifiedLevel'];
+    skill: public_Skill;
+    user: public_User;
+    readonly [RelationKeys]?: 'skill' | 'user';
+  };
   export type public_TargetRole = {
+    createdAt: FieldOutputTypes['public']['TargetRole']['createdAt'];
     id: FieldOutputTypes['public']['TargetRole']['id'];
     role: FieldOutputTypes['public']['TargetRole']['role'];
     userId: FieldOutputTypes['public']['TargetRole']['userId'];
@@ -345,15 +485,43 @@ export namespace Models {
     fullName: FieldOutputTypes['public']['User']['fullName'];
     id: FieldOutputTypes['public']['User']['id'];
     password: FieldOutputTypes['public']['User']['password'];
+    assessmentAttempts: public_AssessmentAttempt[];
+    memberships: public_InstitutionMembership[];
+    readinessSnapshots: public_ReadinessSnapshot[];
     refreshTokens: public_RefreshToken[];
+    resumeAnalyses: public_ResumeAnalysis[];
+    roadmaps: public_LearningRoadmap[];
+    skills: public_StudentSkill[];
     targetRoles: public_TargetRole[];
-    readonly [RelationKeys]?: 'refreshTokens' | 'targetRoles';
+    readonly [RelationKeys]?:
+      | 'assessmentAttempts'
+      | 'memberships'
+      | 'readinessSnapshots'
+      | 'refreshTokens'
+      | 'resumeAnalyses'
+      | 'roadmaps'
+      | 'skills'
+      | 'targetRoles';
   };
 }
 
 export declare const models: {
   public: {
+    Assessment: Models.public_Assessment;
+    AssessmentAttempt: Models.public_AssessmentAttempt;
+    AssessmentQuestion: Models.public_AssessmentQuestion;
+    Institution: Models.public_Institution;
+    InstitutionMembership: Models.public_InstitutionMembership;
+    JobDescription: Models.public_JobDescription;
+    LearningRoadmap: Models.public_LearningRoadmap;
+    ReadinessSnapshot: Models.public_ReadinessSnapshot;
     RefreshToken: Models.public_RefreshToken;
+    ResumeAnalysis: Models.public_ResumeAnalysis;
+    ResumeSkill: Models.public_ResumeSkill;
+    RoadmapStep: Models.public_RoadmapStep;
+    RoleSkill: Models.public_RoleSkill;
+    Skill: Models.public_Skill;
+    StudentSkill: Models.public_StudentSkill;
     TargetRole: Models.public_TargetRole;
     User: Models.public_User;
   };
@@ -377,6 +545,472 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly assessment_attempts: {
+              columns: {
+                readonly assessment_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly correct_answers: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly score: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly total_questions: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'assessment_attempts_assessment_id_idx_6eaa60dc';
+                  readonly prefix: 'assessment_attempts_assessment_id_idx';
+                  readonly columns: readonly ['assessment_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessment_attempts_user_id_idx_6c952402';
+                  readonly prefix: 'assessment_attempts_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessment_attempts';
+                    readonly columns: readonly ['assessment_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessments';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessment_attempts';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly assessment_questions: {
+              columns: {
+                readonly answer_index: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly assessment_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly options: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly prompt: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly skill_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'assessment_questions_assessment_id_idx_6eaa60dc';
+                  readonly prefix: 'assessment_questions_assessment_id_idx';
+                  readonly columns: readonly ['assessment_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessment_questions_skill_id_idx_676c8389';
+                  readonly prefix: 'assessment_questions_skill_id_idx';
+                  readonly columns: readonly ['skill_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessment_questions';
+                    readonly columns: readonly ['assessment_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessments';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessment_questions';
+                    readonly columns: readonly ['skill_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'skills';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly assessments: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly skill_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly institution_memberships: {
+              columns: {
+                readonly department: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly institution_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'institution_memberships_institution_id_idx_b4ae7447';
+                  readonly prefix: 'institution_memberships_institution_id_idx';
+                  readonly columns: readonly ['institution_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'institution_memberships_user_id_idx_6c952402';
+                  readonly prefix: 'institution_memberships_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'institution_memberships';
+                    readonly columns: readonly ['institution_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'institutions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'institution_memberships';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly institutions: {
+              columns: {
+                readonly code: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['code'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly job_descriptions: {
+              columns: {
+                readonly content_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly source_url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly submitted_by: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['content_hash'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly learning_roadmaps: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'learning_roadmaps_user_id_idx_6c952402';
+                  readonly prefix: 'learning_roadmaps_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'learning_roadmaps';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly readiness_snapshots: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly score: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'readiness_snapshots_user_id_idx_6c952402';
+                  readonly prefix: 'readiness_snapshots_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'readiness_snapshots';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly refresh_tokens: {
               columns: {
                 readonly created_at: {
@@ -447,8 +1081,422 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly resume_analyses: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly filename: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'resume_analyses_user_id_idx_6c952402';
+                  readonly prefix: 'resume_analyses_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'resume_analyses';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly resume_skills: {
+              columns: {
+                readonly analysis_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly claimed_level: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly skill_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'resume_skills_analysis_id_idx_069c6c63';
+                  readonly prefix: 'resume_skills_analysis_id_idx';
+                  readonly columns: readonly ['analysis_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'resume_skills_skill_id_idx_676c8389';
+                  readonly prefix: 'resume_skills_skill_id_idx';
+                  readonly columns: readonly ['skill_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'resume_skills';
+                    readonly columns: readonly ['analysis_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'resume_analyses';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'resume_skills';
+                    readonly columns: readonly ['skill_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'skills';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly roadmap_steps: {
+              columns: {
+                readonly completed: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly roadmap_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tasks: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly week: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'roadmap_steps_roadmap_id_idx_7ad4efb9';
+                  readonly prefix: 'roadmap_steps_roadmap_id_idx';
+                  readonly columns: readonly ['roadmap_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'roadmap_steps';
+                    readonly columns: readonly ['roadmap_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'learning_roadmaps';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly role_skills: {
+              columns: {
+                readonly demand_frequency: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly learning_difficulty: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly skill_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly source_count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly target_level: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly weight: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'role_skills_skill_id_idx_676c8389';
+                  readonly prefix: 'role_skills_skill_id_idx';
+                  readonly columns: readonly ['skill_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'role_skills';
+                    readonly columns: readonly ['skill_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'skills';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly skills: {
+              columns: {
+                readonly aliases: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly slug: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly student_skills: {
+              columns: {
+                readonly claimed_level: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly skill_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly verified_level: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'student_skills_skill_id_idx_676c8389';
+                  readonly prefix: 'student_skills_skill_id_idx';
+                  readonly columns: readonly ['skill_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'student_skills_user_id_idx_6c952402';
+                  readonly prefix: 'student_skills_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'student_skills';
+                    readonly columns: readonly ['skill_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'skills';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'student_skills';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly target_roles: {
               columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -512,7 +1560,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly many: false;
                 };
                 readonly password: {
@@ -529,13 +1576,9 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
-            readonly Roles: {
+            readonly InstitutionRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly [
-                'BACKEND_DEVELOPER',
-                'FRONTEND_DEVELOPER',
-                'FULLSTACK_DEVELOPER',
-              ];
+              readonly values: readonly ['STUDENT', 'ADMIN'];
             };
           };
         };
@@ -548,9 +1591,62 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly assessment_attempts: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AssessmentAttempt';
+    };
+    readonly assessment_questions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AssessmentQuestion';
+    };
+    readonly assessments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Assessment';
+    };
+    readonly institution_memberships: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'InstitutionMembership';
+    };
+    readonly institutions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Institution';
+    };
+    readonly job_descriptions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'JobDescription';
+    };
+    readonly learning_roadmaps: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LearningRoadmap';
+    };
+    readonly readiness_snapshots: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ReadinessSnapshot';
+    };
     readonly refresh_tokens: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RefreshToken';
+    };
+    readonly resume_analyses: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ResumeAnalysis';
+    };
+    readonly resume_skills: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ResumeSkill';
+    };
+    readonly roadmap_steps: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RoadmapStep';
+    };
+    readonly role_skills: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RoleSkill';
+    };
+    readonly skills: { readonly namespace: 'public' & NamespaceId; readonly model: 'Skill' };
+    readonly student_skills: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StudentSkill';
     };
     readonly target_roles: {
       readonly namespace: 'public' & NamespaceId;
@@ -562,6 +1658,446 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Assessment: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly skillId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly attempts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentAttempt';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assessmentId'];
+                };
+              };
+              readonly questions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentQuestion';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assessmentId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'assessments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly skillId: { readonly column: 'skill_id' };
+                readonly title: { readonly column: 'title' };
+              };
+            };
+          };
+          readonly AssessmentAttempt: {
+            readonly fields: {
+              readonly assessmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly correctAnswers: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly score: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly totalQuestions: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly assessment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Assessment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assessmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'assessment_attempts';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly assessmentId: { readonly column: 'assessment_id' };
+                readonly correctAnswers: { readonly column: 'correct_answers' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly score: { readonly column: 'score' };
+                readonly totalQuestions: { readonly column: 'total_questions' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly AssessmentQuestion: {
+            readonly fields: {
+              readonly answerIndex: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly assessmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly options: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly prompt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly skillId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly assessment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Assessment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assessmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly skill: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Skill';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['skillId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'assessment_questions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly answerIndex: { readonly column: 'answer_index' };
+                readonly assessmentId: { readonly column: 'assessment_id' };
+                readonly id: { readonly column: 'id' };
+                readonly options: { readonly column: 'options' };
+                readonly prompt: { readonly column: 'prompt' };
+                readonly skillId: { readonly column: 'skill_id' };
+              };
+            };
+          };
+          readonly Institution: {
+            readonly fields: {
+              readonly code: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly memberships: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InstitutionMembership';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['institutionId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'institutions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly code: { readonly column: 'code' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+              };
+            };
+          };
+          readonly InstitutionMembership: {
+            readonly fields: {
+              readonly department: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly institutionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly institution: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Institution';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['institutionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'institution_memberships';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly department: { readonly column: 'department' };
+                readonly id: { readonly column: 'id' };
+                readonly institutionId: { readonly column: 'institution_id' };
+                readonly role: { readonly column: 'role' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly JobDescription: {
+            readonly fields: {
+              readonly contentHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceUrl: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly submittedBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'job_descriptions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly contentHash: { readonly column: 'content_hash' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly role: { readonly column: 'role' };
+                readonly sourceUrl: { readonly column: 'source_url' };
+                readonly submittedBy: { readonly column: 'submitted_by' };
+                readonly title: { readonly column: 'title' };
+              };
+            };
+          };
+          readonly LearningRoadmap: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly steps: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RoadmapStep';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['roadmapId'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'learning_roadmaps';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly role: { readonly column: 'role' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly ReadinessSnapshot: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly score: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'readiness_snapshots';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly role: { readonly column: 'role' };
+                readonly score: { readonly column: 'score' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
           readonly RefreshToken: {
             readonly fields: {
               readonly createdAt: {
@@ -625,8 +2161,406 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ResumeAnalysis: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly filename: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly skills: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ResumeSkill';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['analysisId'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'resume_analyses';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly error: { readonly column: 'error' };
+                readonly filename: { readonly column: 'filename' };
+                readonly id: { readonly column: 'id' };
+                readonly status: { readonly column: 'status' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly ResumeSkill: {
+            readonly fields: {
+              readonly analysisId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly claimedLevel: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly skillId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly analysis: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ResumeAnalysis';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['analysisId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly skill: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Skill';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['skillId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'resume_skills';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly analysisId: { readonly column: 'analysis_id' };
+                readonly claimedLevel: { readonly column: 'claimed_level' };
+                readonly id: { readonly column: 'id' };
+                readonly skillId: { readonly column: 'skill_id' };
+              };
+            };
+          };
+          readonly RoadmapStep: {
+            readonly fields: {
+              readonly completed: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly description: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly roadmapId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tasks: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly week: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly roadmap: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LearningRoadmap';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['roadmapId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'roadmap_steps';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly completed: { readonly column: 'completed' };
+                readonly description: { readonly column: 'description' };
+                readonly id: { readonly column: 'id' };
+                readonly roadmapId: { readonly column: 'roadmap_id' };
+                readonly tasks: { readonly column: 'tasks' };
+                readonly title: { readonly column: 'title' };
+                readonly week: { readonly column: 'week' };
+              };
+            };
+          };
+          readonly RoleSkill: {
+            readonly fields: {
+              readonly demandFrequency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly learningDifficulty: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly skillId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly targetLevel: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly weight: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly skill: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Skill';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['skillId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'role_skills';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly demandFrequency: { readonly column: 'demand_frequency' };
+                readonly id: { readonly column: 'id' };
+                readonly learningDifficulty: { readonly column: 'learning_difficulty' };
+                readonly role: { readonly column: 'role' };
+                readonly skillId: { readonly column: 'skill_id' };
+                readonly sourceCount: { readonly column: 'source_count' };
+                readonly targetLevel: { readonly column: 'target_level' };
+                readonly weight: { readonly column: 'weight' };
+              };
+            };
+          };
+          readonly Skill: {
+            readonly fields: {
+              readonly aliases: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly slug: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly analyses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ResumeSkill';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['skillId'];
+                };
+              };
+              readonly questions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentQuestion';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['skillId'];
+                };
+              };
+              readonly roleSkills: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RoleSkill';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['skillId'];
+                };
+              };
+              readonly studentSkills: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StudentSkill';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['skillId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'skills';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly aliases: { readonly column: 'aliases' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly slug: { readonly column: 'slug' };
+              };
+            };
+          };
+          readonly StudentSkill: {
+            readonly fields: {
+              readonly claimedLevel: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly skillId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly verifiedLevel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+            };
+            readonly relations: {
+              readonly skill: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Skill';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['skillId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'student_skills';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly claimedLevel: { readonly column: 'claimed_level' };
+                readonly id: { readonly column: 'id' };
+                readonly skillId: { readonly column: 'skill_id' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+                readonly userId: { readonly column: 'user_id' };
+                readonly verifiedLevel: { readonly column: 'verified_level' };
+              };
+            };
+          };
           readonly TargetRole: {
             readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -655,6 +2589,7 @@ type ContractBase = Omit<
               readonly table: 'target_roles';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
                 readonly role: { readonly column: 'role' };
                 readonly userId: { readonly column: 'user_id' };
@@ -681,10 +2616,76 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly assessmentAttempts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentAttempt';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly memberships: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InstitutionMembership';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly readinessSnapshots: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ReadinessSnapshot';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly refreshTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'RefreshToken';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly resumeAnalyses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ResumeAnalysis';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly roadmaps: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LearningRoadmap';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly skills: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StudentSkill';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -717,20 +2718,18 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
-          readonly Roles: {
+          readonly InstitutionRole: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
-              { readonly name: 'BACKEND_DEVELOPER'; readonly value: 'BACKEND_DEVELOPER' },
-              { readonly name: 'FRONTEND_DEVELOPER'; readonly value: 'FRONTEND_DEVELOPER' },
-              { readonly name: 'FULLSTACK_DEVELOPER'; readonly value: 'FULLSTACK_DEVELOPER' },
+              { readonly name: 'STUDENT'; readonly value: 'STUDENT' },
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             ];
           };
         };
         readonly enumMemberTypes?: {
-          readonly Roles: readonly [
-            { readonly name: 'BACKEND_DEVELOPER'; readonly value: 'BACKEND_DEVELOPER' },
-            { readonly name: 'FRONTEND_DEVELOPER'; readonly value: 'FRONTEND_DEVELOPER' },
-            { readonly name: 'FULLSTACK_DEVELOPER'; readonly value: 'FULLSTACK_DEVELOPER' },
+          readonly InstitutionRole: readonly [
+            { readonly name: 'STUDENT'; readonly value: 'STUDENT' },
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
           ];
         };
       };
@@ -759,6 +2758,21 @@ type ContractBase = Omit<
     | 'db.scalarList'
   )[];
   readonly extensions: {};
+  readonly execution: {
+    readonly executionHash: ExecutionHash;
+    readonly mutations: {
+      readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'users';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+      ];
+    };
+  };
   readonly meta: {};
   readonly profileHash: ProfileHash;
 };

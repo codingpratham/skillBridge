@@ -14,7 +14,7 @@ export default function ScoreCard({ score = 72 }) {
           <div><div className="text-3xl font-bold text-slate-900">{score}</div><div className="text-xs text-slate-500">out of 100</div></div>
         </div>
       </div>
-      <p className="mt-4 text-center text-sm text-slate-500">You are close. Closing two skill gaps could lift this above 80.</p>
+      <p className="mt-4 text-center text-sm text-slate-500">Calculated from role requirements, your skills, and verified proficiency.</p>
     </Card>
   );
 }

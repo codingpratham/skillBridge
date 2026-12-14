@@ -1,29 +1,35 @@
 // use prisma-8
 
 model User {
-  id            String         @id @default(now())
-  fullName      String?
-  email         String         @unique
-  password      String
-  targetRoles   TargetRole[]
-  refreshTokens RefreshToken[]
+  id                  String                @id @onCreate(uuid())
+  fullName            String?
+  email               String                @unique
+  password            String
+  targetRoles         TargetRole[]
+  refreshTokens       RefreshToken[]
+  skills              StudentSkill[]
+  resumeAnalyses      ResumeAnalysis[]
+  readinessSnapshots  ReadinessSnapshot[]
+  roadmaps            LearningRoadmap[]
+  assessmentAttempts AssessmentAttempt[]
+  memberships         InstitutionMembership[]
 
   @@map("users")
 }
 
 model TargetRole {
-  id     String @id @default(now())
-  role   Roles
-  userId String @map("user_id")
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String   @id @default(now())
+  role      String
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("target_roles")
 }
 
-enum Roles {
-  BACKEND_DEVELOPER
-  FRONTEND_DEVELOPER
-  FULLSTACK_DEVELOPER
+enum InstitutionRole {
+  STUDENT
+  ADMIN
 }
 
 model RefreshToken {
@@ -36,4 +42,173 @@ model RefreshToken {
   updatedAt DateTime @default(now()) @map("updated_at")
 
   @@map("refresh_tokens")
+}
+
+model Skill {
+  id             String              @id
+  slug           String
+  name           String
+  aliases        String[]
+  roleSkills     RoleSkill[]
+  studentSkills  StudentSkill[]
+  analyses       ResumeSkill[]
+  questions      AssessmentQuestion[]
+
+  @@map("skills")
+}
+
+model RoleSkill {
+  id                String @id
+  role              String
+  skillId           String @map("skill_id")
+  weight            Int
+  targetLevel       Float  @map("target_level")
+  demandFrequency  Float  @map("demand_frequency")
+  learningDifficulty Float @map("learning_difficulty")
+  sourceCount        Int    @default(0) @map("source_count")
+  skill             Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@map("role_skills")
+}
+
+model JobDescription {
+  id          String   @id
+  role        String
+  title       String
+  sourceUrl   String   @map("source_url")
+  contentHash String   @unique @map("content_hash")
+  submittedBy String   @map("submitted_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("job_descriptions")
+}
+
+model StudentSkill {
+  id            String   @id
+  userId        String   @map("user_id")
+  skillId       String   @map("skill_id")
+  claimedLevel  Float    @map("claimed_level")
+  verifiedLevel Float?   @map("verified_level")
+  updatedAt     DateTime @default(now()) @map("updated_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill         Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@map("student_skills")
+}
+
+model ResumeAnalysis {
+  id        String       @id
+  userId    String       @map("user_id")
+  filename  String
+  status    String
+  error     String?
+  createdAt DateTime     @default(now()) @map("created_at")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills    ResumeSkill[]
+
+  @@map("resume_analyses")
+}
+
+model ResumeSkill {
+  id           String         @id
+  analysisId   String         @map("analysis_id")
+  skillId      String         @map("skill_id")
+  claimedLevel Float          @map("claimed_level")
+  analysis     ResumeAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  skill        Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@map("resume_skills")
+}
+
+model ReadinessSnapshot {
+  id        String   @id
+  userId    String   @map("user_id")
+  role      String
+  score     Float
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("readiness_snapshots")
+}
+
+model LearningRoadmap {
+  id        String       @id
+  userId    String       @map("user_id")
+  role      String
+  createdAt DateTime     @default(now()) @map("created_at")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps     RoadmapStep[]
+
+  @@map("learning_roadmaps")
+}
+
+model RoadmapStep {
+  id          String         @id
+  roadmapId   String         @map("roadmap_id")
+  week        Int
+  title       String
+  description String
+  tasks       String[]
+  completed   Boolean        @default(false)
+  roadmap     LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@map("roadmap_steps")
+}
+
+model Assessment {
+  id        String              @id
+  skillId   String              @map("skill_id")
+  title     String
+  attempts  AssessmentAttempt[]
+  questions AssessmentQuestion[]
+
+  @@map("assessments")
+}
+
+model AssessmentQuestion {
+  id           String     @id
+  assessmentId String     @map("assessment_id")
+  skillId      String     @map("skill_id")
+  prompt       String
+  options      String[]
+  answerIndex  Int        @map("answer_index")
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  skill        Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@map("assessment_questions")
+}
+
+model AssessmentAttempt {
+  id             String     @id
+  assessmentId   String     @map("assessment_id")
+  userId         String     @map("user_id")
+  score          Float
+  correctAnswers Int        @map("correct_answers")
+  totalQuestions Int        @map("total_questions")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  assessment     Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("assessment_attempts")
+}
+
+model Institution {
+  id          String                 @id
+  code        String                 @unique
+  name        String
+  memberships InstitutionMembership[]
+
+  @@map("institutions")
+}
+
+model InstitutionMembership {
+  id            String          @id
+  userId        String          @map("user_id")
+  institutionId String          @map("institution_id")
+  role          InstitutionRole
+  department    String?
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@map("institution_memberships")
 }

@@ -48,6 +48,7 @@ export const configurePassport = () => {
                     if (!user) {
                         const password = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
                         user = await db.orm.public.User.create({
+                            id: crypto.randomUUID(),
                             email,
                             password,
                             fullName: profile.displayName ?? null
